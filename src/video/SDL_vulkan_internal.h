@@ -26,9 +26,11 @@
 #include "SDL_stdinc.h"
 
 #if SDL_VIDEO_VULKAN
-#if SDL_LOADSO_DISABLED || SDL_LOADSO_DUMMY
+#if SDL_LOADSO_DISABLED
 #error You should not be here.
 #endif
+/* SDL_LOADSO_DUMMY is allowed: the Switch backend links the loaderless
+ * mesa-switch NVK archive directly and never calls SDL_LoadObject(). */
 
 #if SDL_VIDEO_DRIVER_ANDROID
 #define VK_USE_PLATFORM_ANDROID_KHR
@@ -55,6 +57,12 @@
 #if SDL_VIDEO_DRIVER_X11
 #define VK_USE_PLATFORM_XLIB_KHR
 #define VK_USE_PLATFORM_XCB_KHR
+#endif
+#if SDL_VIDEO_VULKAN && SDL_VIDEO_DRIVER_SWITCH
+/* mesa-switch NVK presents through VK_NN_vi_surface (libnx NWindow). */
+#ifndef VK_USE_PLATFORM_VI_NN
+#define VK_USE_PLATFORM_VI_NN
+#endif
 #endif
 
 #define VK_NO_PROTOTYPES

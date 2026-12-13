@@ -36,6 +36,10 @@
 #include "SDL_switchmouse_c.h"
 #include "SDL_switchswkb.h"
 
+#if SDL_VIDEO_VULKAN
+#include "SDL_switchvulkan.h"
+#endif
+
 /* Currently only one window */
 static SDL_Window *switch_window = NULL;
 static AppletOperationMode operationMode;
@@ -100,6 +104,14 @@ SWITCH_CreateDevice()
     device->GL_SwapWindow = SWITCH_GLES_SwapWindow;
     device->GL_DeleteContext = SWITCH_GLES_DeleteContext;
     device->GL_DefaultProfileConfig = SWITCH_GLES_DefaultProfileConfig;
+
+#if SDL_VIDEO_VULKAN
+    device->Vulkan_LoadLibrary = SWITCH_Vulkan_LoadLibrary;
+    device->Vulkan_UnloadLibrary = SWITCH_Vulkan_UnloadLibrary;
+    device->Vulkan_GetInstanceExtensions = SWITCH_Vulkan_GetInstanceExtensions;
+    device->Vulkan_CreateSurface = SWITCH_Vulkan_CreateSurface;
+    device->Vulkan_GetDrawableSize = SWITCH_Vulkan_GetDrawableSize;
+#endif
 
     device->StartTextInput = SWITCH_StartTextInput;
     device->StopTextInput = SWITCH_StopTextInput;
@@ -221,7 +233,7 @@ SWITCH_CreateWindow(_THIS, SDL_Window *window)
         return SDL_SetError("Switch only supports one window");
     }
 
-    if (!_this->egl_data) {
+    if (!(window->flags & SDL_WINDOW_VULKAN) && !_this->egl_data) {
         return SDL_SetError("EGL not initialized");
     }
 
@@ -237,9 +249,11 @@ SWITCH_CreateWindow(_THIS, SDL_Window *window)
         return SDL_SetError("Could not set NWindow dimensions: 0x%x", rc);
     }
 
-    window_data->egl_surface = SDL_EGL_CreateSurface(_this, nWindow);
-    if (window_data->egl_surface == EGL_NO_SURFACE) {
-        return SDL_SetError("Could not create GLES window surface");
+    if (!(window->flags & SDL_WINDOW_VULKAN)) {
+        window_data->egl_surface = SDL_EGL_CreateSurface(_this, nWindow);
+        if (window_data->egl_surface == EGL_NO_SURFACE) {
+            return SDL_SetError("Could not create GLES window surface");
+        }
     }
 
     /* Setup driver data for this window */
