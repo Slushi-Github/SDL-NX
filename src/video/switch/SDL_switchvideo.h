@@ -31,9 +31,24 @@
 
 #include "SDL_egl.h"
 
+#if SDL_VIDEO_VULKAN
+/* mesa-switch NVK is built loaderless with VK_NN_vi_surface (libnx NWindow). */
+#ifndef VK_USE_PLATFORM_VI_NN
+#define VK_USE_PLATFORM_VI_NN
+#endif
+#ifndef VK_NO_PROTOTYPES
+#define VK_NO_PROTOTYPES
+#endif
+#include "../khronos/vulkan/vulkan.h"
+#endif
+
 typedef struct SDL_WindowData
 {
     EGLSurface egl_surface;
+
+#if SDL_VIDEO_VULKAN
+    VkSurfaceKHR vulkan_surface;
+#endif
 } SDL_WindowData;
 
 int SWITCH_VideoInit(_THIS);
@@ -55,6 +70,14 @@ void SWITCH_RestoreWindow(_THIS, SDL_Window *window);
 void SWITCH_SetWindowGrab(_THIS, SDL_Window *window, SDL_bool grabbed);
 void SWITCH_DestroyWindow(_THIS, SDL_Window *window);
 void SWITCH_PumpEvents(_THIS);
+
+#if SDL_VIDEO_VULKAN
+int SWITCH_Vulkan_LoadLibrary(_THIS, const char *path);
+void SWITCH_Vulkan_UnloadLibrary(_THIS);
+SDL_bool SWITCH_Vulkan_GetInstanceExtensions(_THIS, SDL_Window *window, unsigned *count, const char **names);
+SDL_bool SWITCH_Vulkan_CreateSurface(_THIS, SDL_Window *window, VkInstance instance, VkSurfaceKHR *surface);
+void SWITCH_Vulkan_GetDrawableSize(_THIS, SDL_Window *window, int *w, int *h);
+#endif
 
 #endif /* SDL_VIDEO_DRIVER_SWITCH */
 #endif /* __SDL_SWITCHVIDEO_H__ */
